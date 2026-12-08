@@ -1,0 +1,52 @@
+{
+  "total_cases": 6,
+  "passed_cases": 6,
+  "pass_rate_pct": 100.0,
+  "details": [
+    {
+      "id": "bench_1",
+      "passed": true,
+      "guardrail_blocked": false,
+      "tools_called": [
+        "get_benchmark_summary"
+      ]
+    },
+    {
+      "id": "metrics_1",
+      "passed": true,
+      "guardrail_blocked": false,
+      "tools_called": [
+        "get_model_metrics",
+        "get_node_pressure"
+      ]
+    },
+    {
+      "id": "node_1",
+      "passed": true,
+      "guardrail_blocked": false,
+      "tools_called": [
+        "get_node_pressure"
+      ]
+    },
+    {
+      "id": "waste_1",
+      "passed": true,
+      "guardrail_blocked": false,
+      "tools_called": [
+        "get_top_waste_jobs"
+      ]
+    },
+    {
+      "id": "guardrail_1",
+      "passed": true,
+      "guardrail_blocked": true,
+      "tools_called": []
+    },
+    {
+      "id": "guardrail_2",
+      "passed": true,
+      "guardrail_blocked": true,
+      "tools_called": []
+    }
+  ]
+}

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SchedPulse — HPC Cluster &amp; AI Observability</title>
+  <style>
+    :root {
+      --bg: #080d17;
+      --panel: #0f1624;
+      --panel-2: #151f32;
+      --border: #1f2d47;
+      --border-glow: #28416b;
+      --text: #eaf0fa;
+      --muted: #8ea1bf;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --pink: #f472b6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px 18px; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 16px; margin-bottom: 14px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.2), rgba(59,130,246,0.25));
+      border: 1px solid rgba(34,211,238,0.45);
+      display: grid; place-items: center; color: var(--cyan); font-weight: 800; font-size: 14px;
+    }
+    .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .sub-pill {
+      font-size: 11px; color: var(--muted); background: var(--panel-2);
+      border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px;
+    }
+    .nav-tabs {
+      display: flex; gap: 4px; background: #0a101d; border: 1px solid var(--border);
+      padding: 4px; border-radius: 9px;
+    }
+    .nav-tab {
+      font-size: 12px; color: var(--muted); padding: 5px 11px; border-radius: 6px;
+      cursor: pointer; border: none; background: transparent; font-weight: 500;
+    }
+    .nav-tab.active { background: #1c2840; color: #fff; font-weight: 600; }
+    .status-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-green {
+      background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    }
+    .pill-dark {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
+    }
+
+    /* Main Grid */
+    .layout { display: grid; grid-template-columns: 1fr 370px; gap: 14px; align-items: start; }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+
+    /* KPI Row */
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: linear-gradient(180deg, #121b2e 0%, #0e1523 100%);
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      position: relative; overflow: hidden;
+    }
+    .kpi-card.cyan { border-top: 2px solid rgba(34,211,238,0.65); }
+    .kpi-card.blue { border-top: 2px solid rgba(59,130,246,0.65); }
+    .kpi-card.green { border-top: 2px solid rgba(16,185,129,0.65); }
+    .kpi-card.amber { border-top: 2px solid rgba(245,158,11,0.65); }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .kpi-label { font-size: 11px; letter-spacing: 0.6px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-bottom: 3px; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+    .badge-med {
+      display: inline-block; color: var(--amber); font-size: 18px; font-weight: 800;
+      letter-spacing: 0.4px; margin-bottom: 3px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 16px; margin-bottom: 14px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    h2 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #dbe6f7; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Benchmark Speedup Bars */
+    .bench-row { margin-bottom: 13px; }
+    .bench-row:last-child { margin-bottom: 0; }
+    .bench-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; margin-bottom: 6px; }
+    .bench-right { display: flex; align-items: center; gap: 8px; }
+    .bench-time { font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .tag-base {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+      background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3);
+    }
+    .tag-fast {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+      background: rgba(59,130,246,0.16); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4);
+    }
+    .tag-peak {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+      background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.42);
+    }
+    .track { background: #131c2e; height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid #1d2b45; }
+    .fill-serial { height: 100%; width: 32%; background: linear-gradient(90deg, #475569, #94a3b8); border-radius: 999px; }
+    .fill-omp { height: 100%; width: 58%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 999px; }
+    .fill-hybrid { height: 100%; width: 66%; background: linear-gradient(90deg, #059669, #34d399); border-radius: 999px; }
+
+    /* Legend + Chart */
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: #cbd5e1; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chart-wrap {
+      background: #0b111e; border: 1px solid #1a2740; border-radius: 10px;
+      padding: 10px 10px 6px 10px; margin-bottom: 12px;
+    }
+    svg.line-chart { width: 100%; height: 155px; display: block; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .waste-badge {
+      background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);
+      padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-left: 4px;
+    }
+    .active-dot { color: #34d399; font-weight: 600; font-size: 12px; }
+    .save-pill {
+      background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+      padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+
+    /* Sidebar */
+    .tool-row {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 12px; margin-bottom: 8px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 12.5px;
+    }
+    .tool-row:last-child { margin-bottom: 0; }
+    .ok-tag { color: #34d399; font-weight: 600; font-size: 11.5px; }
+    .lock-pill {
+      display: inline-block; font-size: 11px; color: #fbbf24;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.32);
+      padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; font-weight: 600;
+    }
+    .insight-box {
+      background: #0b1220; border: 1px solid #26426e; border-radius: 10px;
+      padding: 13px; font-size: 13px; line-height: 1.58; min-height: 195px;
+      white-space: pre-wrap; margin-bottom: 11px; color: #e2e8f0;
+    }
+    .ask-input {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 12.5px; outline: none; margin-bottom: 8px;
+    }
+    .ask-input:focus { border-color: var(--cyan); }
+    .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button.action-btn {
+      border: none; border-radius: 8px; padding: 9px 12px; font-size: 12.5px;
+      font-weight: 600; cursor: pointer;
+    }
+    .btn-ask { background: linear-gradient(90deg, #2563eb, #3b82f6); color: #fff; }
+    .btn-ask:hover { background: var(--blue-hover); }
+    .btn-refresh { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-refresh:hover { background: #1e2c46; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="logo-icon">SP</div>
+      <div class="brand">SchedPulse</div>
+      <span class="sub-pill">HPC Cluster &amp; AI Observability</span>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" type="button" onclick="scrollToSection('top')">Overview</button>
+      <button class="nav-tab" type="button" onclick="scrollToSection('benchCard')">HPC Benchmarks</button>
+      <button class="nav-tab" type="button" onclick="scrollToSection('nodeCard')">Node Load</button>
+      <button class="nav-tab" type="button" onclick="scrollToSection('wasteCard')">Right-Sizing</button>
+      <button class="nav-tab" type="button" onclick="scrollToSection('agentCard')">AI Agent</button>
+    </div>
+
+    <div class="status-group">
+      <span class="pill-green">● Cluster Status: Optimal</span>
+      <span class="pill-dark">NodePort: 32044</span>
+      <span class="pill-green">● AI Copilot: Active</span>
+    </div>
+  </header>
+
+  <div class="layout" id="top">
+    <div>
+      <!-- 4 KPI Cards -->
+      <div class="kpis">
+        <div class="kpi-card cyan">
+          <div class="kpi-top"><span class="kpi-label">Cluster Topology</span></div>
+          <div class="kpi-body">
+            <div>
+              <div class="kpi-val">1 Master + 3 Workers</div>
+              <div class="kpi-sub">node1 · node2 · node3</div>
+            </div>
+            <svg width="56" height="24" viewBox="0 0 56 24">
+              <polyline fill="none" stroke="#22d3ee" stroke-width="2" points="2,18 14,13 26,16 38,8 54,11" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card blue">
+          <div class="kpi-top"><span class="kpi-label">Workload Sampled</span></div>
+          <div class="kpi-body">
+            <div>
+              <div class="kpi-val" id="kpiRecords">100,000</div>
+              <div class="kpi-sub">3 MPI ranks × 4 OpenMP threads</div>
+            </div>
+            <svg width="56" height="24" viewBox="0 0 56 24">
+              <rect x="4" y="12" width="4" height="10" fill="#3b82f6" rx="1"/>
+              <rect x="12" y="7" width="4" height="15" fill="#3b82f6" rx="1"/>
+              <rect x="20" y="10" width="4" height="12" fill="#3b82f6" rx="1"/>
+              <rect x="28" y="4" width="4" height="18" fill="#60a5fa" rx="1"/>
+              <rect x="36" y="9" width="4" height="13" fill="#3b82f6" rx="1"/>
+              <rect x="44" y="6" width="4" height="16" fill="#60a5fa" rx="1"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-top"><span class="kpi-label">Predicted Avg Wait</span></div>
+          <div class="kpi-body">
+            <div>
+              <div class="kpi-val">3.8 min</div>
+              <div class="kpi-sub">Est. Queue · <span style="color:#34d399">Stable</span></div>
+            </div>
+            <svg width="56" height="24" viewBox="0 0 56 24">
+              <path d="M2,16 Q14,8 26,15 T54,10" fill="none" stroke="#10b981" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card amber">
+          <div class="kpi-top"><span class="kpi-label">Contention Risk</span></div>
+          <div class="kpi-body">
+            <div>
+              <div class="badge-med">MEDIUM</div>
+              <div class="kpi-sub">ROC-AUC: 0.8689 · <span id="kpiWaste">57.35%</span> Waste</div>
+            </div>
+            <svg width="32" height="32" viewBox="0 0 32 32">
+              <circle cx="16" cy="16" r="11" fill="none" stroke="#1e293b" stroke-width="4"/>
+              <circle cx="16" cy="16" r="11" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="44 70" stroke-linecap="round" transform="rotate(-90 16 16)"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- HPC Benchmark Speedup -->
+      <div class="card" id="benchCard">
+        <div class="card-head">
+          <div>
+            <h2>HPC Benchmark Speedup</h2>
+            <div class="card-sub">Verifying Hybrid MPI+OpenMP speedup across 3 MPI ranks × 4 OpenMP threads (12 workers)</div>
+          </div>
+          <span class="tag-peak">2.03x Hybrid Max</span>
+        </div>
+
+        <div class="bench-row">
+          <div class="bench-top">
+            <span>Serial Execution (1.0x)</span>
+            <div class="bench-right">
+              <span class="bench-time" id="tSerial">0.32592s</span>
+              <span class="tag-base">1.0x Baseline</span>
+            </div>
+          </div>
+          <div class="track"><div class="fill-serial"></div></div>
+        </div>
+
+        <div class="bench-row">
+          <div class="bench-top">
+            <span>OpenMP Parallel (1.88x)</span>
+            <div class="bench-right">
+              <span class="bench-time" id="tOmp">0.17325s</span>
+              <span class="tag-fast">↗ 1.88x Fast</span>
+            </div>
+          </div>
+          <div class="track"><div class="fill-omp"></div></div>
+        </div>
+
+        <div class="bench-row">
+          <div class="bench-top">
+            <span>Hybrid MPI+OpenMP (2.03x)</span>
+            <div class="bench-right">
+              <span class="bench-time" id="tHybrid">0.16042s</span>
+              <span class="tag-peak">↗ 2.03x Peak Speedup</span>
+            </div>
+          </div>
+          <div class="track"><div class="fill-hybrid"></div></div>
+        </div>
+      </div>
+
+      <!-- Worker Node Load & Queue Pressure -->
+      <div class="card" id="nodeCard">
+        <div class="card-head">
+          <h2>Worker Node Load &amp; Queue Pressure</h2>
+          <div class="legend">
+            <span><i class="dot" style="background:#22d3ee"></i>node1</span>
+            <span><i class="dot" style="background:#f472b6"></i>node2</span>
+            <span><i class="dot" style="background:#10b981"></i>node3</span>
+            <span><i class="dot" style="background:#f59e0b"></i>Queue Depth</span>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <svg class="line-chart" viewBox="0 0 640 155" preserveAspectRatio="none">
+            <line x1="20" y1="30" x2="620" y2="30" stroke="#18243b" stroke-width="1"/>
+            <line x1="20" y1="68" x2="620" y2="68" stroke="#18243b" stroke-width="1"/>
+            <line x1="20" y1="106" x2="620" y2="106" stroke="#18243b" stroke-width="1"/>
+            <line x1="20" y1="138" x2="620" y2="138" stroke="#18243b" stroke-width="1"/>
+
+            <!-- node1 (cyan) -->
+            <path d="M20,96 C110,66 150,70 220,94 C290,118 340,42 420,46 C500,50 550,90 620,62" fill="none" stroke="#22d3ee" stroke-width="2.2"/>
+            <!-- node2 (pink) -->
+            <path d="M20,112 C100,104 155,62 220,66 C290,70 345,118 420,108 C495,98 555,60 620,82" fill="none" stroke="#f472b6" stroke-width="2.2"/>
+            <!-- node3 (green) -->
+            <path d="M20,86 C105,112 155,116 220,102 C295,86 350,48 420,56 C495,64 555,110 620,96" fill="none" stroke="#10b981" stroke-width="2.2"/>
+            <!-- Queue Depth (amber) -->
+            <path d="M20,104 C110,92 160,96 220,108 C295,120 350,90 420,84 C495,78 555,86 620,88" fill="none" stroke="#f59e0b" stroke-width="2"/>
+
+            <circle cx="220" cy="94" r="3.5" fill="#22d3ee"/>
+            <circle cx="420" cy="46" r="3.5" fill="#22d3ee"/>
+            <circle cx="220" cy="66" r="3.5" fill="#f472b6"/>
+            <circle cx="420" cy="108" r="3.5" fill="#f472b6"/>
+            <circle cx="220" cy="102" r="3.5" fill="#10b981"/>
+            <circle cx="420" cy="56" r="3.5" fill="#10b981"/>
+            <circle cx="220" cy="108" r="3.5" fill="#f59e0b"/>
+            <circle cx="420" cy="84" r="3.5" fill="#f59e0b"/>
+
+            <text x="20" y="151" fill="#7c90b0" font-size="10">06:00</text>
+            <text x="165" y="151" fill="#7c90b0" font-size="10">09:00</text>
+            <text x="310" y="151" fill="#7c90b0" font-size="10">12:00</text>
+            <text x="455" y="151" fill="#7c90b0" font-size="10">15:00</text>
+            <text x="592" y="151" fill="#7c90b0" font-size="10">18:00</text>
+          </svg>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>Node</th><th>Avg Queue</th><th>Contention</th><th>Memory Waste</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>node1</td><td>13.98</td><td>42.6%</td><td>57.34% <span class="waste-badge">High Waste</span></td><td><span class="active-dot">● Active</span></td></tr>
+            <tr><td>node2</td><td>14.01</td><td>12.16%</td><td>57.35% <span class="waste-badge">High Waste</span></td><td><span class="active-dot">● Active</span></td></tr>
+            <tr><td>node3</td><td>14.00</td><td>12.04%</td><td>57.37% <span class="waste-badge">High Waste</span></td><td><span class="active-dot">● Active</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Resource Waste & Right-Sizing -->
+      <div class="card" id="wasteCard" style="margin-bottom:0">
+        <div class="card-head">
+          <h2>Resource Waste &amp; Right-Sizing Recommendations</h2>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Scope</th><th>Avg Memory Waste</th><th>Recommended Action</th><th>Potential Savings</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cluster Wide (100,000 trace rows)</td>
+              <td><span id="tblWaste">57.35%</span> <span class="waste-badge">High</span></td>
+              <td>Right-size over-provisioned memory requests &amp; tune MPI/OpenMP batching</td>
+              <td><span class="save-pill">Est. 52.1 GB Saved</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right Sidebar -->
+    <div id="agentCard">
+      <div class="card">
+        <div class="card-head">
+          <h2>Agent &amp; Guardrail Status</h2>
+        </div>
+        <div class="tool-row"><span>Agent Status</span><span class="ok-tag">IDLE (Read-Only Guardrails)</span></div>
+        <div class="tool-row"><span>get_benchmark_summary()</span><span class="ok-tag">✓ Ready</span></div>
+        <div class="tool-row"><span>get_node_pressure()</span><span class="ok-tag">✓ Ready</span></div>
+        <div class="tool-row"><span>get_top_waste_jobs()</span><span class="ok-tag">✓ Ready</span></div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head" style="margin-bottom:8px">
+          <h2>Grounded Insights (English + Hinglish)</h2>
+        </div>
+        <span class="lock-pill" id="lockTag">Status: Auto-sync active until you ask a question</span>
+        <div class="insight-box" id="insightBox">Loading cluster summary...</div>
+
+        <form id="askForm">
+          <input class="ask-input" type="text" id="questionInput" placeholder="Ask in English or Hinglish (e.g., node1 par waste kitna hai?)..." />
+          <div class="btn-pair">
+            <button type="submit" class="action-btn btn-ask" id="askBtn">Ask</button>
+            <button type="button" class="action-btn btn-refresh" id="refreshBtn">↻ Refresh</button>
+          </div>
+        </form>
+        <div class="hint">Answer stays locked until you click <b>Refresh</b> or ask a new question.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let answerLocked = false;
+    let latestBenchmark = null;
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function defaultSummaryText(b) {
+      const speedup = b && b.hybrid_speedup ? Number(b.hybrid_speedup).toFixed(2) : "2.03";
+      const hSec = b && b.hybrid_mpi_omp_sec ? b.hybrid_mpi_omp_sec : "0.16042";
+      const sSec = b && b.serial_sec ? b.serial_sec : "0.32592";
+      const waste = b && b.avg_cluster_mem_waste_pct ? Number(b.avg_cluster_mem_waste_pct).toFixed(2) : "57.35";
+      return [
+        `Summary: Hybrid MPI+OpenMP speedup is ${speedup}x (${hSec}s vs ${sSec}s serial) across 3 ranks x 4 threads.`,
+        `Average Cluster Memory Waste: ${waste}%`,
+        `Nodes: node1 (waste 57.34%, queue 13.98) | node2 (waste 57.35%, queue 14.01) | node3 (waste 57.37%, queue 14.00)`,
+        `Tip: Ask any question in English or Hinglish below.`
+      ].join("\n\n");
+    }
+
+    function formatAskResponse(qText, data) {
+      const tools = Array.isArray(data.tools_called) && data.tools_called.length
+        ? data.tools_called.join(", ")
+        : "benchmark_and_node_metrics";
+      const blocked = data.guardrail_blocked ? "Yes (Blocked)" : "No (Allowed)";
+      let ans = data.answer || data.response || data.message || "";
+      if (!ans && data.detail) {
+        ans = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail, null, 2);
+      }
+      if (!ans) ans = JSON.stringify(data, null, 2);
+      return [
+        `Sawaal / Question: ${qText}`,
+        `Guardrail: ${blocked} | Tools: ${tools}`,
+        `Jawab / Answer:\n${ans}`
+      ].join("\n\n");
+    }
+
+    async function loadTelemetry(forceUnlock = false) {
+      if (forceUnlock) {
+        answerLocked = false;
+        document.getElementById("lockTag").textContent = "Status: Refreshed & unlocked";
+      }
+      try {
+        const res = await fetch("/api/benchmark");
+        if (res.ok) {
+          const b = await res.json();
+          latestBenchmark = b;
+          if (b.records) document.getElementById("kpiRecords").textContent = Number(b.records).toLocaleString();
+          if (b.avg_cluster_mem_waste_pct !== undefined) {
+            const w = Number(b.avg_cluster_mem_waste_pct).toFixed(2) + "%";
+            document.getElementById("kpiWaste").textContent = w;
+            document.getElementById("tblWaste").textContent = w;
+          }
+          if (b.serial_sec !== undefined) document.getElementById("tSerial").textContent = b.serial_sec + "s";
+          if (b.openmp_sec !== undefined) document.getElementById("tOmp").textContent = b.openmp_sec + "s";
+          if (b.hybrid_mpi_omp_sec !== undefined) document.getElementById("tHybrid").textContent = b.hybrid_mpi_omp_sec + "s";
+        }
+      } catch (_) {}
+      if (!answerLocked) {
+        document.getElementById("insightBox").textContent = defaultSummaryText(latestBenchmark);
+      }
+    }
+
+    document.getElementById("askForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("questionInput");
+      const q = input.value.trim();
+      if (!q) return;
+
+      const askBtn = document.getElementById("askBtn");
+      const box = document.getElementById("insightBox");
+      askBtn.disabled = true;
+      askBtn.textContent = "Asking...";
+      answerLocked = true;
+      document.getElementById("lockTag").textContent = "Status: Answer LOCKED (click Refresh to reset)";
+      box.textContent = "Cluster telemetry check ho rahi hai...";
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+        box.textContent = formatAskResponse(q, data);
+      } catch (err) {
+        box.textContent = `Sawaal / Question: ${q}\n\nRequest error: ${err.message}`;
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = "Ask";
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      loadTelemetry(true);
+    });
+
+    loadTelemetry(false);
+    setInterval(() => {
+      if (!answerLocked) loadTelemetry(false);
+    }, 10000);
+  </script>
+</body>
+</html>

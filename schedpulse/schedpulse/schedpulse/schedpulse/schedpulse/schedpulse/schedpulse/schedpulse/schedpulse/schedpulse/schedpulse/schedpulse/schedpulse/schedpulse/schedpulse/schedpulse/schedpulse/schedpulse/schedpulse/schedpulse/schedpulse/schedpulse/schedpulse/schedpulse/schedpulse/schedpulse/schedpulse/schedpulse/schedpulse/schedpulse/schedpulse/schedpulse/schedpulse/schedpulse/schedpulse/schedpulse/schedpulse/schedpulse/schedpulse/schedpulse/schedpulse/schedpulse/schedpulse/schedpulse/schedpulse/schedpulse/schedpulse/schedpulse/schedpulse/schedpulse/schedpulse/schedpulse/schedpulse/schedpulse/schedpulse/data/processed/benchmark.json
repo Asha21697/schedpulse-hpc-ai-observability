@@ -1,0 +1,11 @@
+{
+  "records": 100000,
+  "mpi_ranks": 3,
+  "omp_threads_per_rank": 4,
+  "serial_sec": 0.32592,
+  "openmp_sec": 0.17325,
+  "hybrid_mpi_omp_sec": 0.16042,
+  "openmp_speedup": 1.88121,
+  "hybrid_speedup": 2.03164,
+  "avg_cluster_mem_waste_pct": 57.34728
+}

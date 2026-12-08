@@ -1,0 +1,7 @@
+{
+  "wait_time_mae_sec": 27.68,
+  "contention_roc_auc": 0.8689,
+  "anomaly_rate_pct": 3.0,
+  "avg_cpu_waste_pct": 57.56,
+  "avg_mem_waste_pct": 57.35
+}
